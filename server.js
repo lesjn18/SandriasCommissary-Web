@@ -7,6 +7,8 @@ const S = require('./src/services');
 
 const app = express();
 app.disable('x-powered-by');
+// Behind a host's proxy (Render, etc.) the real client address comes from X-Forwarded-For; needed for the login limit.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
 // ---------- sessions (HttpOnly cookie) ----------

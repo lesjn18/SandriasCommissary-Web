@@ -230,20 +230,48 @@ function verifyPassword(password, saltHex, hashHex) {
 }
 
 // ---------- Seed data (only runs on an empty database) ----------
-function seed() {
+// Passwords can come from environment variables (set them on the host, never in the code):
+//   OWNER_PASSWORD, CHEF_PASSWORD, CLERK_PASSWORD, PURCHASER_PASSWORD
+// Without them the demo password is "<username>123". In production (NODE_ENV=production) the demo passwords are
+// refused, so a live site can never start with them.
+const ACCOUNTS = [
+  ['chef', 'Chef', 'Chef', 'CHEF_PASSWORD'],
+  ['owner', 'Owner', 'Owner', 'OWNER_PASSWORD'],
+  ['clerk', 'Inventory Clerk', 'InventoryClerk', 'CLERK_PASSWORD'],
+  ['purchaser', 'Purchaser', 'Purchaser', 'PURCHASER_PASSWORD'],
+];
+
+function seedUsers() {
+  const isProd = process.env.NODE_ENV === 'production';
   if (db.prepare('SELECT COUNT(*) c FROM Users').get().c === 0) {
+    if (isProd) {
+      const missing = ACCOUNTS.filter(([, , , v]) => !process.env[v] || process.env[v].length < 8).map(([, , , v]) => v);
+      if (missing.length) {
+        throw new Error('Production start needs a password of at least 8 characters in these environment variables: ' + missing.join(', '));
+      }
+    }
     const ins = db.prepare('INSERT INTO Users (Username, FullName, Role, PasswordSalt, PasswordHash) VALUES (?,?,?,?,?)');
-    // Demo passwords: username + 123 (same as the desktop app). Change them for real use.
-    for (const [u, name, role] of [
-      ['chef', 'Chef', 'Chef'],
-      ['owner', 'Owner', 'Owner'],
-      ['clerk', 'Inventory Clerk', 'InventoryClerk'],
-      ['purchaser', 'Purchaser', 'Purchaser'],
-    ]) {
-      const { salt, hash } = hashPassword(u + '123');
+    for (const [u, name, role, envVar] of ACCOUNTS) {
+      const { salt, hash } = hashPassword(process.env[envVar] || u + '123');
       ins.run(u, name, role, salt, hash);
     }
   }
+  // A password set in the environment is the source of truth: change the variable on the host and restart to change it.
+  const upd = db.prepare('UPDATE Users SET PasswordSalt = ?, PasswordHash = ? WHERE Username = ?');
+  for (const [u, , , envVar] of ACCOUNTS) {
+    const pw = process.env[envVar];
+    if (!pw) continue;
+    const row = db.prepare('SELECT PasswordSalt, PasswordHash FROM Users WHERE Username = ?').get(u);
+    if (row && !verifyPassword(pw, row.PasswordSalt, row.PasswordHash)) {
+      const { salt, hash } = hashPassword(pw);
+      upd.run(salt, hash, u);
+      db.prepare('DELETE FROM Sessions WHERE UserId = (SELECT UserId FROM Users WHERE Username = ?)').run(u);
+    }
+  }
+}
+
+function seed() {
+  seedUsers();
 
   if (db.prepare('SELECT COUNT(*) c FROM Items').get().c === 0) {
     const ins = db.prepare('INSERT OR IGNORE INTO Items (ItemName, Unit) VALUES (?,?)');

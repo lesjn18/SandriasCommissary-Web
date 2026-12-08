@@ -31,6 +31,7 @@ Change the passwords before using this for anything real (see "Changing a passwo
 | `PORT` | 3000 | Port the server listens on |
 | `DB_FILE` | `data/sandrias.db` | Where the SQLite file lives |
 | `NODE_ENV` | | Set to `production` when deployed over HTTPS so the login cookie is marked Secure |
+| `OWNER_PASSWORD`, `CHEF_PASSWORD`, `CLERK_PASSWORD`, `PURCHASER_PASSWORD` | demo passwords | Account passwords (at least 8 characters). When set, they are applied at every start, so changing the variable and restarting changes the password. With `NODE_ENV=production` a new database will not start unless all four are set, so a live site never uses the demo passwords |
 
 ## The workflow (same as the desktop app)
 1. **Chef** creates a requisition (packed meal or catering, dishes, items needed).
@@ -60,9 +61,14 @@ test/flow.test.js    End-to-end test of the main flow
 ```
 
 ## Changing a password
+Run this from the project folder (change all four demo accounts before sharing the site):
 ```bash
-node -e "const {db,hashPassword}=require('./src/db');const {salt,hash}=hashPassword('NEW_PASSWORD');db.prepare('UPDATE Users SET PasswordSalt=?,PasswordHash=? WHERE Username=?').run(salt,hash,'owner')"
+node scripts/set-password.js owner "NewStrongPassword1"
+node scripts/set-password.js chef "AnotherPassword2"
+node scripts/set-password.js clerk "AnotherPassword3"
+node scripts/set-password.js purchaser "AnotherPassword4"
 ```
+Use at least 8 characters. The user is signed out everywhere after the change.
 
 ## Deploying (for example on Render)
 - Build command: `npm install`  Start command: `npm start`
