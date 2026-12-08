@@ -204,6 +204,29 @@ const check = (name, fn) => fn().then(() => { passed++; console.log('  ok  ' + n
     assert.strictEqual((await owner.ok('GET', '/api/deliveries?q=acme')).length, 1);
   });
 
+  await check('recipes: every dish lists its items, and a recipe-based requisition works', async () => {
+    assert.strictEqual((await anon.call('GET', '/api/recipes')).status, 401);
+    const rec = await chef.ok('GET', '/api/recipes');
+    const itemIds = new Set((await chef.ok('GET', '/api/items')).map((i) => i.ItemId));
+    for (const d of ctx.dishes) {
+      const list = rec[d.DishId];
+      assert.ok(list && list.length >= 5, `${d.DishName} has no recipe`);
+      assert.strictEqual(new Set(list.map((x) => x.ItemId)).size, list.length, `${d.DishName} repeats an item`);
+      for (const x of list) assert.ok(itemIds.has(x.ItemId), `${d.DishName}: unknown item ${x.ItemName}`);
+    }
+    const humba = ctx.dishes.find((d) => d.DishName === 'Pork Humba');
+    const names = rec[humba.DishId].map((x) => x.ItemName);
+    for (const n of ['Pork belly (liempo)', 'Soy sauce', 'Vinegar', 'Bay leaves', 'Fermented black beans (tausi)']) assert.ok(names.includes(n), 'Pork Humba is missing ' + n);
+    // the chef submits a requisition built from the recipe, typing only the quantities
+    const items = rec[humba.DishId].map((x) => ({ itemId: x.ItemId, quantity: 2, notes: 'For Pork Humba' }));
+    const made = await chef.ok('POST', '/api/requisitions', {
+      orderType: 'Catering', customerName: 'Recipe test', purpose: 'Recipe test', pax: 20,
+      dishes: [{ dishId: humba.DishId, dishName: humba.DishName, category: humba.Category }], items });
+    const rf = await chef.ok('GET', '/api/requisitions/' + made.rfId);
+    assert.strictEqual(rf.Items.length, items.length);
+    await chef.ok('POST', `/api/requisitions/${made.rfId}/cancel`, { reason: 'recipe test' });
+  });
+
   await check('logout ends the session', async () => {
     await chef.ok('POST', '/api/logout');
     assert.strictEqual((await chef.call('GET', '/api/me')).status, 401);
