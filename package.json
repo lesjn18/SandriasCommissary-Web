@@ -1,0 +1,16 @@
+{
+  "name": "sandrias-commissary-web",
+  "version": "1.0.0",
+  "description": "Web version of Sandria's Commissary System (Requisition, Inventory, Purchasing, Delivery)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/flow.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.0.0",
+    "express": "^4.19.2"
+  }
+}

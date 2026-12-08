@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sandria's Commissary</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="login" class="login-wrap" hidden>
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="brand-mark">S</div>
+    <h1>Sandria's Commissary</h1>
+    <p class="muted">Sign in to continue</p>
+    <label>Username <input name="username" autocomplete="username" required autofocus></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <div id="loginError" class="error" role="alert"></div>
+    <button class="btn primary block" type="submit">Sign in</button>
+    <details class="demo">
+      <summary>Demo accounts</summary>
+      <table>
+        <tr><td>chef</td><td>chef123</td><td>Chef</td></tr>
+        <tr><td>owner</td><td>owner123</td><td>Owner</td></tr>
+        <tr><td>clerk</td><td>clerk123</td><td>Inventory clerk</td></tr>
+        <tr><td>purchaser</td><td>purchaser123</td><td>Purchaser</td></tr>
+      </table>
+    </details>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <div class="side-brand"><span class="brand-mark sm">S</span><span>Sandria's<br>Commissary</span></div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <div id="who" class="who"></div>
+      <button id="logout" class="btn ghost block">Sign out</button>
+    </div>
+  </aside>
+  <main id="main" class="main" tabindex="-1"></main>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="requisition.js"></script>
+<script src="inventory.js"></script>
+<script src="purchasing.js"></script>
+<script src="delivery.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
